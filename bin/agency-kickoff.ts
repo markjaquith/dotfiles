@@ -324,6 +324,11 @@ export async function main(
 			? ["--allow-working-dependencies"]
 			: []
 		if (execution) {
+			const branch = object(object(context.authority).writable ?? {}).branch
+			requireValue(
+				typeof branch !== "string" || branch === branch.toLowerCase(),
+				`Branch '${branch}' for ${label} contains uppercase letters; branches must be lowercase (repo hooks such as enforce_lowercase_branch reject them). Recreate or update the item without --branch so branchNameCommand chooses it, or pass a lowercase --branch.`,
+			)
 			let preview: ObjectValue
 			try {
 				preview = object(

@@ -85,7 +85,12 @@ matching Agency task exists, the action authorizes creating one from the remote
 ticket even when the user did not separately say `create` or `new`. Fetch the
 remote ticket, preserve its canonical URL and supported requirements in the new
 task, and use only authoritative workbase context or ticket evidence for its
-epic, repository, branch, and base. Stop rather than guess if the remote ticket
+epic, repository, and base. Pass the canonical URL as `--ticket-url` on the
+`agency task create` call itself: Agency resolves the branch at creation, so
+adding the URL afterwards with `task update` does not fix a branch chosen
+without it. Omit `--branch` so the workbase `branchNameCommand` chooses it; if
+the user requires an explicit branch, it must be all lowercase (repos such as
+zenpayroll reject uppercase branches). Stop rather than guess if the remote ticket
 cannot be fetched, multiple Agency tasks match, or required metadata is
 ambiguous. This fallback applies only when the ticket is the requested work
 target, not when a ticket is merely mentioned as context or a dependency.

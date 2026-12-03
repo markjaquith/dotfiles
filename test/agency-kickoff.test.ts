@@ -272,6 +272,21 @@ describe("agency-kickoff", () => {
 		expect(events[0]!.message).toContain("--allow-working-dependencies")
 	})
 
+	test("uppercase execution branches fail before preparation or any tab", async () => {
+		const base = context("task")
+		const { io, calls, events } = fake({
+			context: {
+				...base,
+				authority: { mode: "execution", writable: { branch: "ABC-1-x" } },
+			},
+		})
+		expect(await main(["task-1"], io, env, root)).toBe(1)
+		expect(calls.some((call) => call[0] === "herdr")).toBe(false)
+		expect(calls.some((call) => call.includes("prepare"))).toBe(false)
+		expect(events[0]).toMatchObject({ event: "error", stage: "preflight" })
+		expect(events[0]!.message).toContain("uppercase")
+	})
+
 	test("workspace warnings fail preflight", async () => {
 		const { io, calls } = fake({
 			prepare: ok({

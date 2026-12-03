@@ -41,7 +41,8 @@ multiplexer, Herdr, wins. Works the same from OpenCode, Pi, or a plain shell.
    targets try `agency context <id>` first; ticket-shaped IDs that do not exist
    fall back to ticket matching. Zero or multiple ticket matches fail.
 2. **Preflight.** Rejects archived, terminal, invalid, and self-launch targets
-   (`AGENCY_TARGET`). Execution and review units run
+   (`AGENCY_TARGET`) and execution units whose recorded branch contains
+   uppercase letters. Execution and review units run
    `agency work prepare <dir> --dry-run --json` and fail on validation issues or
    workspace warnings. Epics and multi-phase tasks must be ready or working.
 3. **Tab.** An unfocused tab labeled with the target ID, cwd set to the item
