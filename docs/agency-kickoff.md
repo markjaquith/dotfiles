@@ -48,9 +48,16 @@ multiplexer, Herdr, wins. Works the same from OpenCode, Pi, or a plain shell.
 3. **Tab.** An unfocused tab labeled with the target ID, cwd set to the item
    directory: the worker on the left, an editor on the right running
    `nvim -- TASK.md` (or `PHASE.md`/`EPIC.md`).
-4. **Worker.** Runs `agency work . [--auto]`. `agency work` materializes the
-   checkout and claims the unit. If it exits non-zero, a desktop notification
-   says "Agency launch failed" and the pane keeps the error visible.
+4. **Worker.** For execution and review units, first runs
+   `agency work prepare .` up to three times, sleeping about 5s and then 10s
+   (plus jitter) between attempts. Parallel launches share repository clones,
+   so preparation can fail transiently, for example when two `git fetch` runs
+   race for the same ref lock. Only preparation is retried, because rerunning
+   `agency work` could relaunch an agent that exited with an error. It then
+   runs `agency work . [--auto]`, which reuses the prepared checkout and claims
+   the unit. Epics and multi-phase tasks run `agency work` directly. If either
+   step fails, a desktop notification says "Agency launch failed" and the pane
+   keeps the error visible.
 
 ### Herdr
 

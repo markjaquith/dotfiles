@@ -6,6 +6,8 @@ type JsonObject = Record<string, unknown>
 const root = "/work base/owner's project"
 const env = { HERDR_ENV: "1", HERDR_WORKSPACE_ID: "w2" }
 const rexEnv = { REX_SESSION: "session:s1", SHELL: "/bin/zsh" }
+const prepared = (launch: string, agency = "agency", permission = "") =>
+	`agency_ready=; for agency_attempt in 1 2 3; do ${agency} work prepare .${permission} && agency_ready=1 && break; [ "$agency_attempt" != 3 ] && sleep $((agency_attempt * 5 + RANDOM % 5)); done; [ -n "$agency_ready" ] && ${launch}`
 
 function context(
 	kind: "task" | "phase" | "epic",
@@ -171,7 +173,7 @@ describe("agency-kickoff", () => {
 				"pane",
 				"run",
 				"w2:p1",
-				"agency work . --auto || herdr notification show 'Agency launch failed' --body 'task-1: agency work exited with an error. See its tab.' --sound request",
+				`${prepared("agency work . --auto")} || herdr notification show 'Agency launch failed' --body 'task-1: agency work exited with an error. See its tab.' --sound request`,
 			],
 			["herdr", "pane", "run", "w2:p2", "nvim -- TASK.md"],
 		])
@@ -206,7 +208,7 @@ describe("agency-kickoff", () => {
 		expect(calls.find((call) => call.includes("--label"))).toContain(
 			"task-1/phase-2",
 		)
-		expect(calls.at(-2)![4]).toStartWith("agency work . || ")
+		expect(calls.at(-2)![4]).toStartWith(`${prepared("agency work .")} || `)
 		expect(calls.at(-1)).toEqual([
 			"herdr",
 			"pane",
@@ -235,8 +237,32 @@ describe("agency-kickoff", () => {
 			"--json",
 		])
 		expect(calls.some((call) => call[1] === "work")).toBe(false)
+		expect(calls.at(-2)![4]).toStartWith("agency work . --auto || ")
 		expect(calls.at(-1)).toContain("nvim -- EPIC.md")
 	})
+
+	test.each([
+		[[0], "prepare\nwork\n", 0],
+		[[1, 0], "prepare\nprepare\nwork\n", 0],
+		[[1, 1, 1], "prepare\nprepare\nprepare\n", 1],
+	])(
+		"worker retries only preparation (statuses %p)",
+		async (statuses, trace, exit) => {
+			const { io, calls } = fake()
+			expect(await main(["task-1"], io, env, root)).toBe(0)
+			const input = String(calls.at(-2)![4])
+			const worker = input.slice(0, input.indexOf(" || "))
+			const script = [
+				`statuses=(${statuses.join(" ")})`,
+				'agency() { if [ "$2" = prepare ]; then echo prepare; s=$statuses[1]; shift statuses; return $s; fi; echo work; }',
+				"sleep() { :; }",
+				worker,
+			].join("\n")
+			const result = Bun.spawnSync(["/bin/zsh", "-fc", script])
+			expect(result.stdout.toString()).toBe(trace)
+			expect(result.exitCode).toBe(exit)
+		},
+	)
 
 	test.each([
 		["ABC-42", `${root}/tasks/abc-42-add-thing/TASK.md`],
@@ -355,7 +381,11 @@ describe("agency-kickoff", () => {
 		])
 		expect(calls[1]).toContain("--allow-working-dependencies")
 		expect(calls.at(-2)![4]).toStartWith(
-			`'/opt/owner'\\''s cli' work . --auto --allow-working-dependencies || `,
+			`${prepared(
+				"'/opt/owner'\\''s cli' work . --auto --allow-working-dependencies",
+				"'/opt/owner'\\''s cli'",
+				" --allow-working-dependencies",
+			)} || `,
 		)
 	})
 
@@ -432,8 +462,7 @@ describe("agency-kickoff", () => {
 			expect(split.before.block.label).toBe("worker")
 			expect(split.before.block.options).toEqual({
 				cwd: dir,
-				initial_input:
-					"agency work . --auto || printf '\\033]777;notify;%s;%s\\033\\\\' 'Agency launch failed' 'task-1: agency work exited with an error. See its tab.'\n",
+				initial_input: `${prepared("agency work . --auto")} || printf '\\033]777;notify;%s;%s\\033\\\\' 'Agency launch failed' 'task-1: agency work exited with an error. See its tab.'\n`,
 			})
 			expect(split.after.block).toMatchObject({
 				label: "editor",
@@ -491,7 +520,7 @@ describe("agency-kickoff", () => {
 					],
 				})
 			expect(String(split.before.block.options.initial_input)).toStartWith(
-				"agency work . || ",
+				`${prepared("agency work .")} || `,
 			)
 			expect(split.after.block.options.initial_input).toBe("nvim -- PHASE.md\n")
 		})

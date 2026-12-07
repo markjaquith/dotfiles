@@ -376,13 +376,26 @@ export async function main(
 			)
 		}
 
-		const work = [
+		const launch = [
 			shellQuote(agency),
 			"work",
 			".",
 			...(options.intent === "launch" ? ["--auto"] : []),
 			...permission,
 		].join(" ")
+		// Concurrent launches share repository clones, so preparation can fail
+		// transiently (for example, two fetches racing for the same ref lock).
+		// Retry only preparation; rerunning `agency work` could relaunch an agent.
+		const prepare = [
+			shellQuote(agency),
+			"work",
+			"prepare",
+			".",
+			...permission,
+		].join(" ")
+		const work = execution
+			? `agency_ready=; for agency_attempt in 1 2 3; do ${prepare} && agency_ready=1 && break; [ "$agency_attempt" != 3 ] && sleep $((agency_attempt * 5 + RANDOM % 5)); done; [ -n "$agency_ready" ] && ${launch}`
+			: launch
 		const editor = `nvim -- ${shellQuote(basename(documentPath))}`
 		const failureTitle = "Agency launch failed"
 		const failureBody = `${label}: agency work exited with an error. See its tab.`
