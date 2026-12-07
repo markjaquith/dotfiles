@@ -6,17 +6,32 @@ setopt errexit pipefail
 typeset command_name=${1:-}
 typeset config_file="${HOME}/.config/rex/preferences.json"
 typeset domain=com.superlogical.rex
+# Allowlist of portable preferences. Tailscale/tailnet settings, window frames,
+# caches, and seen/migration state are intentionally device-local.
 typeset -a string_keys=(
+	Workspace.activePaneBorderColor
+	Workspace.activePaneBorderTransition
+	Workspace.activityGrouping
 	Workspace.appearance
 	Workspace.darkThemeID
 	Workspace.lightThemeID
 	Workspace.inactivePaneFadeMode
+	Workspace.interfaceStyle
+	Workspace.launchKeyboardLayoutID
+	Workspace.paneDensity
+	Workspace.paneHeaderVisibility
+	Workspace.sidebarPosition
+	Workspace.tabBarEdge
 	Workspace.tabIconTintMode
+	Workspace.tabStyle
+	Workspace.terminalCursorStyle
 	Workspace.terminalFontName
 	Workspace.terminalFontStyle
+	Workspace.toolbarBehavior
 	rex.server.run-mode
 )
 typeset -a number_keys=(
+	Workspace.terminalCursorBlinkIntervalMilliseconds
 	Workspace.terminalFontPointSize
 	Workspace.terminalCellHeightPercent
 	Workspace.terminalPaddingX
@@ -24,6 +39,12 @@ typeset -a number_keys=(
 	SUScheduledCheckInterval
 )
 typeset -a bool_keys=(
+	Workspace.showsActivePaneBorder
+	Workspace.showsPaneHeaders
+	Workspace.sidebarShowsActivity
+	Workspace.terminalCursorBlinkUsesCustomInterval
+	Workspace.terminalImproveTextContrast
+	Workspace.terminalUseThemePalette
 	Workspace.usesStandardInactiveWindowPaneStyles
 	rex.agents.names-sessions
 	rex.client.remoteControl
@@ -33,7 +54,13 @@ typeset -a bool_keys=(
 	SUEnableAutomaticChecks
 	SUAutomaticallyUpdate
 )
+typeset -a string_array_keys=(
+	Workspace.hiddenChromeButtons
+)
+# Rex stores these as JSON encoded in a preferences Data value.
 typeset themes_key=Workspace.customThemes
+typeset activity_key=Workspace.programActivityStatusPreferences
+typeset -a json_data_keys=("$themes_key" "$activity_key")
 
 if (( $# != 1 )) || [[ "$command_name" != (apply|capture|check) ]]; then
 	print -u2 -- 'Usage: rex-settings <apply|capture|check>'
@@ -46,10 +73,14 @@ if [[ "$command_name" != check && "$(uname -s)" != Darwin ]]; then
 	exit 1
 fi
 
+json_list() {
+	printf '%s\n' "$@" | jq -R . | jq -s .
+}
+
 if [[ "$command_name" == capture ]]; then
 	# Check that the domain exists before attempting individual reads.
 	defaults read "$domain" >/dev/null
-	typeset settings='{}' key value
+	typeset settings='{}' key value exported
 	for key in "${string_keys[@]}" "${number_keys[@]}" "${bool_keys[@]}"; do
 		# Unset preferences stay unset, rather than recording guessed defaults.
 		if ! value=$(defaults read "$domain" "$key" 2>/dev/null); then
@@ -73,10 +104,17 @@ if [[ "$command_name" == capture ]]; then
 			settings=$(jq --arg key "$key" --arg value "$value" '. + {($key): $value}' <<< "$settings")
 		fi
 	done
-	# Rex stores imported themes as JSON encoded in a preferences Data value.
-	if value=$(defaults export "$domain" - | plutil -extract 'Workspace\.customThemes' raw -o - - 2>/dev/null | base64 --decode); then
-		settings=$(jq --arg key "$themes_key" --argjson value "$value" '. + {($key): $value}' <<< "$settings")
-	fi
+	exported=$(defaults export "$domain" -)
+	for key in "${string_array_keys[@]}"; do
+		if value=$(plutil -extract "${key//./\\.}" json -o - - <<< "$exported" 2>/dev/null); then
+			settings=$(jq --arg key "$key" --argjson value "$value" '. + {($key): $value}' <<< "$settings")
+		fi
+	done
+	for key in "${json_data_keys[@]}"; do
+		if value=$(plutil -extract "${key//./\\.}" raw -o - - <<< "$exported" 2>/dev/null | base64 --decode); then
+			settings=$(jq --arg key "$key" --argjson value "$value" '. + {($key): $value}' <<< "$settings")
+		fi
+	done
 	mkdir -p "${config_file:h}"
 	typeset temporary_file=$(mktemp "${config_file}.XXXXXX")
 	trap 'rm -f -- "$temporary_file"' EXIT
@@ -88,14 +126,19 @@ if [[ "$command_name" == capture ]]; then
 fi
 
 # Validate the complete file before writing anything. Unknown keys fail closed.
-jq -e --argjson strings "$(printf '%s\n' "${string_keys[@]}" | jq -R . | jq -s .)" \
-	--argjson numbers "$(printf '%s\n' "${number_keys[@]}" | jq -R . | jq -s .)" \
-	--argjson booleans "$(printf '%s\n' "${bool_keys[@]}" | jq -R . | jq -s .)" --arg themes "$themes_key" '
+jq -e --argjson strings "$(json_list "${string_keys[@]}")" \
+	--argjson numbers "$(json_list "${number_keys[@]}")" \
+	--argjson booleans "$(json_list "${bool_keys[@]}")" \
+	--argjson string_arrays "$(json_list "${string_array_keys[@]}")" \
+	--arg themes "$themes_key" --arg activity "$activity_key" '
 	type == "object" and all(to_entries[];
 		if (.key as $key | $booleans | index($key)) != null then (.value | type == "boolean")
 		elif .key == $themes then (.value | type == "array" and all(.[];
 			type == "object" and (.id | type == "string") and
 			(.name | type == "string") and (.palette | type == "object")))
+		elif .key == $activity then (.value | type == "object")
+		elif (.key as $key | $string_arrays | index($key)) != null
+		then (.value | type == "array" and all(.[]; type == "string"))
 		elif (.key as $key | $strings | index($key)) != null
 		then (.value | type == "string")
 		elif (.key as $key | $numbers | index($key)) != null
@@ -112,10 +155,15 @@ fi
 
 typeset key value
 # Restore the imported palette data before selecting its theme ID.
-if jq -e --arg key "$themes_key" 'has($key)' "$config_file" >/dev/null; then
-	value=$(jq -cj --arg key "$themes_key" '.[$key]' "$config_file" | od -An -v -tx1 | tr -d ' \n')
-	defaults write "$domain" "$themes_key" -data "$value"
-fi
+for key in "${json_data_keys[@]}"; do
+	jq -e --arg key "$key" 'has($key)' "$config_file" >/dev/null || continue
+	value=$(jq -cj --arg key "$key" '.[$key]' "$config_file" | od -An -v -tx1 | tr -d ' \n')
+	defaults write "$domain" "$key" -data "$value"
+done
+for key in "${string_array_keys[@]}"; do
+	jq -e --arg key "$key" 'has($key)' "$config_file" >/dev/null || continue
+	defaults write "$domain" "$key" -array ${(f)"$(jq -r --arg key "$key" '.[$key][]' "$config_file")"}
+done
 for key in "${string_keys[@]}" "${number_keys[@]}" "${bool_keys[@]}"; do
 	jq -e --arg key "$key" 'has($key)' "$config_file" >/dev/null || continue
 	value=$(jq -r --arg key "$key" '.[$key]' "$config_file")

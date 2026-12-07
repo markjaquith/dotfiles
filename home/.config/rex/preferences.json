@@ -1875,5 +1875,35 @@
 			"id": "custom-1D0C607E-D61C-4FA8-BE5D-17274E98FEF0",
 			"appearance": "dark"
 		}
-	]
+	],
+	"Workspace.activePaneBorderColor": "accent",
+	"Workspace.activePaneBorderTransition": "fade",
+	"Workspace.activityGrouping": "priority",
+	"Workspace.interfaceStyle": "useTheme",
+	"Workspace.launchKeyboardLayoutID": "com.apple.keylayout.US",
+	"Workspace.paneDensity": "comfortable",
+	"Workspace.paneHeaderVisibility": "always",
+	"Workspace.sidebarPosition": "left",
+	"Workspace.tabBarEdge": "top",
+	"Workspace.tabStyle": "vertical",
+	"Workspace.terminalCursorStyle": "block",
+	"Workspace.toolbarBehavior": "alwaysShow",
+	"Workspace.terminalCursorBlinkIntervalMilliseconds": 500,
+	"Workspace.showsActivePaneBorder": true,
+	"Workspace.showsPaneHeaders": true,
+	"Workspace.sidebarShowsActivity": false,
+	"Workspace.terminalCursorBlinkUsesCustomInterval": false,
+	"Workspace.terminalImproveTextContrast": true,
+	"Workspace.terminalUseThemePalette": false,
+	"Workspace.hiddenChromeButtons": ["commandPalette"],
+	"Workspace.programActivityStatusPreferences": {
+		"done": {
+			"isEnabled": true,
+			"showsInTabs": true,
+			"showsNotification": true,
+			"badgesDockIcon": true,
+			"playsSound": true,
+			"sound": "success"
+		}
+	}
 }
