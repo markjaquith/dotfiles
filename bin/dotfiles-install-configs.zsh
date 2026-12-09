@@ -15,9 +15,13 @@ fi
 install_rex_cli() {
 	emulate -L zsh
 	local app rex_bin="" completion_file="$HOME/.local/share/rex/completion.zsh"
-	# Prefer /Applications; Spotlight also finds renamed or relocated copies.
+	local stable_rex_bin="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+	# Prefer the server's stable install, which survives app renames and moves;
+	# then /Applications; Spotlight also finds renamed or relocated copies.
+	[[ -x "$stable_rex_bin" ]] && rex_bin="$stable_rex_bin"
 	for app in /Applications/Rex*.app(N) \
 		${(f)"$(mdfind "kMDItemCFBundleIdentifier == 'com.superlogical.rex'" 2>/dev/null)"}; do
+		[[ -z "$rex_bin" ]] || break
 		if [[ -x "$app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" ]]; then
 			rex_bin="$app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
 			break
