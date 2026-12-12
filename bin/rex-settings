@@ -62,8 +62,9 @@ typeset themes_key=Workspace.customThemes
 typeset activity_key=Workspace.programActivityStatusPreferences
 typeset -a json_data_keys=("$themes_key" "$activity_key")
 
-if (( $# != 1 )) || [[ "$command_name" != (apply|capture|check) ]]; then
-	print -u2 -- 'Usage: rex-settings <apply|capture|check>'
+if (( $# != 1 )) || [[ "$command_name" != (apply|apply-live|capture|check) ]]; then
+	print -u2 -- 'Usage: rex-settings <apply|apply-live|capture|check>'
+	print -u2 -- 'apply-live restores the active pane highlight while Rex is running.'
 	print -u2 -- 'Quit Rex before apply. Capture saves only allowlisted portable settings.'
 	exit 2
 fi
@@ -148,8 +149,28 @@ jq -e --argjson strings "$(json_list "${string_keys[@]}")" \
 
 [[ "$command_name" == check ]] && exit 0
 
+if [[ "$command_name" == apply-live ]]; then
+	# Ignore disconnected clients and apps on other machines.
+	client=$(rex client ls --json | jq -er '
+		[.clients[] | select(.info.kind == "app" and .connection_state == "connected"
+			and .principal.transport == "unix") | .client_id]
+		| if length == 1 then .[0] else error("expected one connected local Rex app") end')
+	apply_border_setting() {
+		local value
+		value=$(jq -r --arg key "Workspace.$1" 'if has($key) then .[$key] else empty end' "$config_file")
+		[[ -n "$value" ]] || return 0
+		rex -C "$client" do "client.setting.interface.active_panes.$2" "value=$value"
+	}
+	apply_border_setting showsActivePaneBorder active_border
+	apply_border_setting activePaneBorderColor active_border_color
+	apply_border_setting activePaneBorderTransition active_border_animation
+	print -- 'Applied active pane highlight settings only.'
+	exit 0
+fi
+
 if pgrep -x Rex >/dev/null; then
 	print -u2 -- 'rex-settings: quit Rex before applying preferences, then retry'
+	print -u2 -- 'For just the active pane highlight, run rex-settings apply-live without quitting.'
 	exit 1
 fi
 

@@ -36,6 +36,17 @@ case "$3" in
 	*) exit 1 ;;
 esac
 MOCK
+cat > "$test_root/bin/rex" <<'MOCK'
+#!/usr/bin/env zsh
+if [[ "$*" == 'client ls --json' ]]; then
+	print '{"clients":[
+		{"client_id":"old","info":{"kind":"app"},"connection_state":"lost","principal":{"transport":"unix"}},
+		{"client_id":"local","info":{"kind":"app"},"connection_state":"connected","principal":{"transport":"unix"}}
+	]}'
+	exit 0
+fi
+print -r -- "$*" >> "$REX_TEST_WRITES.live"
+MOCK
 cat > "$test_root/bin/pgrep" <<'MOCK'
 #!/usr/bin/env zsh
 exit "${REX_TEST_RUNNING:-1}"
@@ -79,6 +90,10 @@ typeset restored_activity=$(grep -- 'Workspace.programActivityStatusPreferences 
 jq -e --argjson restored "$restored_activity" '."Workspace.programActivityStatusPreferences" == $restored' "$test_root/preferences.json" >/dev/null
 
 export REX_TEST_RUNNING=0
+zsh "$repo_root/bin/rex-settings" apply-live
+grep -Fxq -- '-C local do client.setting.interface.active_panes.active_border value=true' "$REX_TEST_WRITES.live"
+grep -Fxq -- '-C local do client.setting.interface.active_panes.active_border_color value=accent' "$REX_TEST_WRITES.live"
+grep -Fxq -- '-C local do client.setting.interface.active_panes.active_border_animation value=fade' "$REX_TEST_WRITES.live"
 if zsh "$repo_root/bin/rex-settings" apply >/dev/null 2>&1; then
 	print -u2 -- 'FAIL: apply allowed while Rex was running'
 	exit 1

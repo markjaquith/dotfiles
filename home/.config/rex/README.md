@@ -4,7 +4,10 @@
 geometry, session data, server identities, device identity, and update history
 are never captured or changed by this setup.
 
-- Quit Rex before running `dotfiles-install` or `rex-settings apply`.
+- Run `rex-settings apply-live` inside Rex to restore the active pane highlight,
+  color, and transition without restarting. Requires one connected local Rex app
+  with Remote Control enabled.
+- For a full restore, quit Rex before running `dotfiles-install` or `rex-settings apply`.
 - After changing Rex settings, run `rex-settings capture`, review the diff in
   `~/dotfiles`, and commit it. Capture writes through the stowed config symlink.
 - Run `rex-settings check` to validate the saved preferences without applying them.
