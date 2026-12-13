@@ -19,9 +19,6 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { Plugin } from "@opencode/plugin"
-import type { CommandDefinition } from "@opencode/plugin/promise/command"
-import type { SessionPrompt } from "@opencode/plugin/promise/session"
-import KeepGoing from "../keep-going"
 import Worktrunk from "../worktrunk"
 
 type Item =
@@ -30,7 +27,6 @@ type Item =
 	>
 		? T
 		: never
-type Messages = Awaited<ReturnType<Plugin.Context["session"]["context"]>>
 
 function deferred<T>() {
 	let resolve!: (value: T) => void
@@ -97,88 +93,15 @@ function events() {
 
 function harness() {
 	const stream = events()
-	const commands = new Map<string, CommandDefinition>()
-	let promptHook: ((input: SessionPrompt) => Promise<void> | void) | undefined
-	let toolHook: ((input: { tool: string }) => Promise<void> | void) | undefined
 	const context = {
 		location: { directory: "/test", workspaceID: "ws_test" },
 		event: { subscribe: stream.subscribe },
-		command: {
-			async transform(
-				callback: (editor: {
-					add(definition: CommandDefinition): void
-				}) => void,
-			) {
-				callback({
-					add: (definition) => {
-						commands.set(definition.name, definition)
-					},
-				})
-				return {
-					dispose: async () => {
-						commands.clear()
-					},
-				}
-			},
-		},
-		tool: {
-			async hook(name: string, callback: typeof toolHook) {
-				expect(name).toBe("execute.before")
-				toolHook = callback
-				return {
-					dispose: async () => {
-						toolHook = undefined
-					},
-				}
-			},
-		},
-		session: {
-			async hook(name: string, callback: typeof promptHook) {
-				expect(name).toBe("prompt")
-				promptHook = callback
-				return {
-					dispose: async () => {
-						promptHook = undefined
-					},
-				}
-			},
-			get: async (_input: { sessionID: string }) => ({
-				parentID: undefined as string | undefined,
-			}),
-			context: async (_input: { sessionID: string }): Promise<Messages> => [],
-			prompt: async (input: {
-				sessionID: string
-				text: string
-				delivery?: string
-			}) => {
-				await promptHook?.({
-					sessionID: input.sessionID,
-					prompt: { text: input.text },
-				} as SessionPrompt)
-			},
-		},
 	}
 	return {
 		context,
 		stream,
-		commands,
 		setup: (plugin: Plugin.Plugin) =>
 			plugin.setup(context as unknown as Plugin.Context),
-		question: (tool = "question") => toolHook?.({ tool }),
-		user: (text: string) =>
-			promptHook?.({
-				sessionID: "ses_test",
-				prompt: { text },
-			} as SessionPrompt),
-		async start() {
-			const command = commands.get("keep-going")
-			if (!command) throw new Error("Missing keep-going command")
-			await command.execute({
-				sessionID: "ses_test",
-				prompt: { text: "ignored arguments" },
-				delivery: "queue",
-			} as Parameters<CommandDefinition["execute"]>[0])
-		},
 	}
 }
 
@@ -188,13 +111,6 @@ const status = (type = "idle", location?: unknown) => ({
 	location,
 })
 const deleted = { type: "session.deleted", data: { sessionID: "ses_test" } }
-const assistant = (text: string, extra = {}) => ({
-	type: "assistant",
-	id: "msg_reply",
-	content: [{ type: "text", text }],
-	...extra,
-})
-const transcript = (...messages: unknown[]) => messages as Messages
 
 let directory: string
 let previous: NodeJS.ProcessEnv
@@ -239,141 +155,6 @@ async function calls() {
 		.split("\n")
 		.filter(Boolean)
 }
-
-describe("keep-going Promise plugin", () => {
-	test("registers the command, preserves delivery, replays once per reply, and stops only on exact done", async () => {
-		const host = await setup(KeepGoing)
-		const prompt = spyOn(host.context.session, "prompt")
-		await host.start()
-		const text = prompt.mock.calls[0]![0].text
-		expect(prompt.mock.calls[0]![0].delivery).toBe("queue")
-		expect(text).toContain("I AM DONE")
-		host.context.session.context = async () =>
-			transcript({ type: "user", text }, assistant("more work"))
-		await host.stream.emit(status("busy"))
-		await host.stream.emit(status("idle", { directory: "/other" }))
-		expect(prompt).toHaveBeenCalledTimes(1)
-		await host.stream.emit(status())
-		await host.stream.emit(status())
-		expect(prompt).toHaveBeenCalledTimes(2)
-		host.context.session.context = async () =>
-			transcript({ type: "user", text }, assistant("more work"), {
-				type: "user",
-				id: "msg_replay",
-				text,
-			})
-		await host.stream.emit(status())
-		expect(prompt).toHaveBeenCalledTimes(2)
-		host.context.session.context = async () =>
-			transcript(
-				{ type: "user", text },
-				assistant(" I AM DONE\n", {
-					id: "msg_done",
-					content: [
-						{ type: "reasoning", text: "checked" },
-						{ type: "text", text: " I AM DONE\n" },
-					],
-				}),
-			)
-		await host.stream.emit(status())
-		await host.stream.emit(status())
-		expect(prompt).toHaveBeenCalledTimes(2)
-	})
-
-	test.each(["tool", "error", "extra-text", "unrelated-user", "later-user"])(
-		"does not stop on %s done-like replies",
-		async (kind) => {
-			const host = await setup(KeepGoing)
-			const prompt = spyOn(host.context.session, "prompt")
-			await host.start()
-			const text = prompt.mock.calls[0]![0].text
-			const reply = assistant(
-				kind === "extra-text" ? "I AM DONE and more" : "I AM DONE",
-			)
-			const messages: unknown[] = [
-				{ type: "user", text: kind === "unrelated-user" ? "other" : text },
-				reply,
-			]
-			if (kind === "tool")
-				Object.assign(reply, {
-					content: [...reply.content, { type: "tool", name: "bash" }],
-				})
-			if (kind === "error")
-				Object.assign(reply, { error: { message: "failed" } })
-			if (kind === "later-user") messages.push({ type: "user", text })
-			host.context.session.context = async () => transcript(...messages)
-			await host.stream.emit(status())
-			expect(prompt).toHaveBeenCalledTimes(2)
-		},
-	)
-
-	test.each(["user", "unload"])(
-		"cancels in-flight replay on %s",
-		async (reason) => {
-			const host = await setup(KeepGoing)
-			const prompt = spyOn(host.context.session, "prompt")
-			await host.start()
-			const lookup = deferred<Messages>()
-			const entered = deferred<void>()
-			host.context.session.context = () => {
-				entered.resolve()
-				return lookup.promise
-			}
-			const emitted = host.stream.emit(status())
-			await entered.promise
-			const stopping =
-				reason === "user" ? host.user("do something else") : host.cleanup()
-			lookup.resolve(transcript(assistant("more")))
-			await stopping
-			await emitted
-			expect(prompt).toHaveBeenCalledTimes(1)
-			if (reason === "unload") {
-				expect(host.commands.size).toBe(0)
-				expect(host.stream.closed).toBe(true)
-			}
-		},
-	)
-
-	test("deletion clears state and a replay failure does not kill the listener", async () => {
-		const host = await setup(KeepGoing)
-		const prompt = spyOn(host.context.session, "prompt")
-		await host.start()
-		host.context.session.context = async () => transcript(assistant("more"))
-		prompt.mockRejectedValueOnce(new Error("temporary failure"))
-		await host.stream.emit(status())
-		await host.stream.emit(status())
-		expect(prompt).toHaveBeenCalledTimes(3)
-		expect(errors).toHaveBeenCalledTimes(1)
-		await host.stream.emit(deleted)
-		await host.stream.emit(status())
-		expect(prompt).toHaveBeenCalledTimes(3)
-	})
-
-	test("failed command setup disposes the earlier registration", async () => {
-		const host = harness()
-		host.context.session.hook = async () => {
-			throw new Error("registration failed")
-		}
-		await expect(host.setup(KeepGoing)).rejects.toThrow("registration failed")
-		expect(host.commands.size).toBe(0)
-	})
-
-	test("a failed initial prompt disarms the loop and a fresh instance starts inactive", async () => {
-		const host = await setup(KeepGoing)
-		const prompt = spyOn(host.context.session, "prompt").mockRejectedValueOnce(
-			new Error("prompt failed"),
-		)
-		await expect(host.start()).rejects.toThrow("prompt failed")
-		await host.stream.emit(status())
-		expect(prompt).toHaveBeenCalledTimes(1)
-		await host.start()
-		await host.cleanup()
-		const next = await setup(KeepGoing)
-		const nextPrompt = spyOn(next.context.session, "prompt")
-		await next.stream.emit(status())
-		expect(nextPrompt).not.toHaveBeenCalled()
-	})
-})
 
 describe("worktrunk Promise plugin", () => {
 	test("sets busy/retry/idle markers in the plugin location, clears on delete, and closes the stream", async () => {

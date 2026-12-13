@@ -19,7 +19,6 @@ const plugins = [
 	["trash-instead-of-rm-rf", "trash-instead-of-rm-rf"],
 	["blockNpm", "block-npm"],
 	["ding", "ding"],
-	["keep-going", "keep-going"],
 	["worktrunk", "worktrunk"],
 ] as const
 
@@ -191,31 +190,13 @@ test.skipIf(!executable)(
 					)
 				}
 				console.info(
-					`[host smoke] ${status.method} ${status.path}: all six local plugins active`,
+					`[host smoke] ${status.method} ${status.path}: all ${plugins.length} local plugins active`,
 				)
 			} else {
 				console.warn(
-					"[host smoke GAP] No plugin status API; all-six activation unverified",
+					"[host smoke GAP] No plugin status API; activation unverified",
 				)
 			}
-			let registered: { name: string; description?: string }[] = []
-			while (Date.now() < deadline) {
-				const response = await request(commands!.path)
-				expect(response.status).toBe(200)
-				const body = (await response.json()) as { data: typeof registered }
-				expect(Array.isArray(body.data)).toBe(true)
-				registered = body.data
-				if (registered.some((command) => command.name === "keep-going")) break
-				await Bun.sleep(100)
-			}
-			expect(
-				registered.filter((command) => command.name === "keep-going"),
-			).toEqual([
-				{ name: "keep-going", description: "Keep going until truly done" },
-			])
-			console.info(
-				`[host smoke] GET ${commands!.path}: keep-going registered (not invoked)`,
-			)
 
 			// beta19228 has no tool API. Never substitute session.shell or prompts,
 			// or call imported hook callbacks and describe that as host execution.

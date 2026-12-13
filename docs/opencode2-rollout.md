@@ -43,14 +43,13 @@ OpenCode installer and CI run `npm ci --ignore-scripts` for this subproject.
 The dependency installation reports 11 moderate transitive audit findings;
 no forced dependency upgrades were applied to this version-sensitive beta SDK.
 
-The six retained server plugins now use `Plugin.define`, setup contexts, and
+The retained server plugins now use `Plugin.define`, setup contexts, and
 domain hooks rather than the unavailable `/v1` imports:
 
 - PR merge guard, preserving the Agency/Topo allowlist.
 - Safe-trash rewriting, preserving its existing behavior.
 - `blockNpm`, still intentionally a no-op.
 - Completion/attention sounds, preserving existing environment opt-ins.
-- `/keep-going`, with cleanup and duplicate-replay protection.
 - Worktrunk activity markers.
 
 The obsolete test importing the intentionally deleted jj plugin is removed.
@@ -64,8 +63,8 @@ OPENCODE2_TEST_EXECUTABLE=/absolute/path/to/opencode2 \
   bun test test/opencode2-plugins.test.ts
 ```
 
-The host smoke test confirms all six server plugins are active and `/keep-going`
-is registered, without submitting prompts. Sound playback still requires the
+The host smoke test checks server plugin activation without submitting prompts.
+Sound playback still requires the
 existing worker-role gate or `OPENCODE_DING=1`; the new shared-service default
 does not establish pane-local sound behavior.
 
