@@ -25,17 +25,14 @@ If this surface is a deployed instance that requires a token, also set
 `SIDESHOW_TOKEN` in your environment before using the CLI. For raw curl, add
 `-H "Authorization: Bearer $SIDESHOW_TOKEN"` to API calls that require auth.
 
-# Herdr and Rex guidelines
+# Rex
 
-Work in whichever multiplexer this process runs in: Herdr when `HERDR_ENV=1`
-(it wins when both are set), otherwise Rex when `REX_SESSION` is set.
-`muxctl which` prints `herdr`, `rex`, or `none`. In Rex, a Herdr workspace is a
-session, a tab is a window, and a pane is a block.
-
-If the user says "in a new tab" or "in a new workspace" then unless there is clear evidence showing they mean something else, assume that they mean a new tab in the current Herdr workspace or Rex session, and a new Herdr workspace or Rex session. Use the `herdr` skill in Herdr and the `rex` skill in Rex. NEVER auto-focus a newly created tab, workspace, or session (in Rex, pass `--focus=false`).
+For terminal layout requests, use the `rex` skill. Unless context says otherwise,
+"new tab" means a window in the current Rex session and "new workspace" means a
+new Rex session. Never auto-focus either (`--focus=false`).
 
 For your own tab or workspace, use `muxctl tab rename-self <label>`,
-`muxctl tab close-self`, and `muxctl workspace rename <name>`; they work in both.
+`muxctl tab close-self`, and `muxctl workspace rename <name>`.
 
 # Agency guidelines
 
