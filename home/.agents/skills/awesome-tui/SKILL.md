@@ -1,13 +1,13 @@
 ---
 name: awesome-tui
-description: Use when designing, implementing, debugging, testing, or reviewing any TUI, terminal UI, interactive CLI, or terminal tool. Enforces predictable keyboard navigation, readline-style text editing, discoverable controls, and safe terminal behavior.
+description: Use when designing, implementing, debugging, testing, or reviewing interactive terminal screens (TUIs), including embedded pickers. Exclude ordinary CLI prompts, flags, output formatting, and backend-only work.
 ---
 
 # Awesome TUI
 
 Build terminal interfaces that feel native to experienced terminal users. Apply
 these rules to new behavior and use them as review criteria for existing
-behavior.
+behavior. For embedded components, respect the host's global controls.
 
 ## Text Input
 
