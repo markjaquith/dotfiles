@@ -14,6 +14,12 @@ Agency keeps plans and lifecycle state in durable Markdown documents. Git
 checkouts under `code/` are materialized local state. Treat the documents as the
 source of truth and Agency commands as the safe way to mutate their structure.
 
+For requests to create, materialize, open, or launch work (including ticket
+targets), read [the orchestration workflow](references/orchestration.md) first.
+It owns action routing, ticket intake, preflight, `agency-kickoff`, and recovery.
+For an existing target's open or launch fast path, kickoff handles the checks.
+Assigned workers skip that reference and start with context.
+
 ## Start With Context
 
 For an entity target, the first inspection command is:
@@ -78,26 +84,6 @@ Use a single-phase task for one outcome delivered by one PR. Use phases when an
 outcome needs multiple PRs or ordered execution units. Use an epic when several
 independently meaningful tasks need coordination.
 
-When interpreting an orchestration handoff, explicit new-item language wins over
-reuse. For example, "the investigation is complete" followed by a request for a
-"new", "separate", or "follow-up coding task" establishes a distinct Agency
-item even if the investigation task permits implementation. Treat permission to
-implement and intent to reuse an item as separate decisions.
-
-Keep action semantics distinct: **create** mutates durable state only,
-**materialize** runs `agency work prepare` only, **open** starts `agency work`
-without `--auto`, and **launch/work/start** starts it with `--auto`. Do not turn a
-create-only or materialize-only request into an agent launch or UI operation.
-More-specific workbase instructions remain authoritative for managed fast paths.
-
-When an external ticket key or URL is the target of one of those Agency actions,
-resolve an existing task by normalized ticket key across both its ID (including
-slug-suffixed IDs) and `ticketUrl`. If none exists, the action itself authorizes
-creating a task from the remote ticket; a separate `create` or `new` verb is not
-required. Preserve the canonical ticket URL and supported requirements. Do not
-apply this fallback to tickets mentioned only as context or dependencies, and do
-not guess when multiple tasks match or required creation metadata is ambiguous.
-
 ## Safety Invariants
 
 - Keep task-wide decisions in `TASK.md` and phase delivery details in `PHASE.md`.
@@ -156,44 +142,7 @@ not guess when multiple tasks match or required creation metadata is ambiguous.
    abandoned work.
 6. Report the durable status and PR URL. Do not manually remove the worktree.
 
-## Human Launch vs Active Agent
-
-`agency work` is a human/orchestrator launch flow. It first reconciles managed
-integration files, then selects work and checks readiness. For an execution unit,
-it materializes managed checkouts, claims the unit, marks it working, and starts
-the selected built-in or configured runner. Epic and multi-phase task launches
-start in orchestration context without materializing or claiming execution work.
-
-Before launching execution work, preflight workspace preparation and inspect the
-JSON result:
-
-```bash
-agency work prepare <item-directory> --dry-run --json
-```
-
-Do not launch if the command fails, validation fails, or it reports an
-`Unable to resolve reference` workspace warning. Do not automatically retry with
-`--force`: the installed contract overrides active worktree locks as well as
-readiness. A failed preparation does not
-prevent the orchestrator from creating an unlaunched worker shell and editor as
-a recovery layout. Resolve repository-reference failures before launch. Do not
-use the legacy `agency worktree prepare` path.
-
-For the dotfiles-managed Herdr or Rex flow, run `agency-kickoff <target>` (launch, with
-`--auto`) or `agency-kickoff <target> --open` instead of executing these steps
-individually. It resolves the target (task ID, `task/phase`, `epic:<id>`, path, or
-ticket key/URL), runs the dry-run preflight for execution units, and creates an
-unfocused tab with the worker left and the item document in `nvim` right. Create
-missing items first, then kick off the result. Do not investigate branches,
-model settings, or pane layout beforehand. See `~/dotfiles/docs/agency-kickoff.md`.
-Branch ancestry is not a completion dependency: never infer `--depends-on` solely
-from the requested base branch, and preserve existing explicit gates.
-
-An explicitly authorized start despite working dependencies may use the dedicated
-`--allow-working-dependencies` flag when the selected CLI supports it. This is
-invocation-scoped permission, not an instruction to remove dependencies or enable
-`--force`. A verified managed development CLI can be selected for that invocation
-with `--agency-executable`; do not change the global installation as a workaround.
+## Worker ownership
 
 An agent already running in an Agency checkout must not call `agency work` to
 start itself again. It should inspect context, perform the assigned work, and
