@@ -108,8 +108,11 @@ fi
 
 (( $+functions[_zsh_perf_install_hooks] )) && _zsh_perf_install_hooks
 
-# Hermes Agent command
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+# Keep as an individual export line so tools that scan this file see
+# ~/.local/bin on PATH.
+if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+	export PATH="$HOME/.local/bin:$PATH"
+fi
 
 # Herd injected PHP 8.6 configuration.
 export HERD_PHP_86_INI_SCAN_DIR="/Users/mark/Library/Application Support/Herd/config/php/86"
