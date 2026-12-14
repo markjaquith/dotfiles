@@ -421,7 +421,7 @@ for mode in success upgrade-failure install-failure update-failure; do
 	assert_absent "$events" 'command:pi:'
 	if [[ "$mode" == success ]]; then
 		assert_status 0
-		assert_contains "$events" $'command:mise:upgrade node pi\ncommand:mise:exec -- pi install npm:@juicesharp/rpiv-ask-user-question\ncommand:mise:exec -- pi update --extensions'
+		assert_contains "$events" $'command:mise:upgrade node pi\ncommand:mise:exec -- pi install npm:@juicesharp/rpiv-ask-user-question\ncommand:mise:exec -- pi install npm:pi-autoname\ncommand:mise:exec -- pi update --extensions'
 	else
 		assert_status 1
 		assert_contains "$output" 'mise failed (exit 23)'
