@@ -21,6 +21,7 @@ mise upgrade node pi
 
 # Use mise's refreshed tools, not an older binary inherited through PATH.
 mise exec -- pi install npm:@juicesharp/rpiv-ask-user-question
+mise exec -- pi install npm:pi-autoname
 mise exec -- pi update --extensions
 mise use -g pnpm@latest > /dev/null
 mise use -g fzf@latest > /dev/null
