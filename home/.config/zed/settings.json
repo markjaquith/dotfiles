@@ -63,5 +63,13 @@
 	"terminal": {
 		"font_size": 18,
 		"font_family": "MesloLGS NF"
+	},
+	"context_servers": {
+	  "solidcraft": {
+	    "args": [
+	      "mcp"
+	    ],
+	    "command": "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
+	  }
 	}
 }

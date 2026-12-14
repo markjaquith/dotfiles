@@ -9,6 +9,14 @@
 			"command": ["npx", "-y", "@playwright/mcp@latest"],
 			"enabled": true,
 		},
+		"solidcraft": {
+			"command": [
+				"/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli",
+				"mcp",
+			],
+			"enabled": true,
+			"type": "local",
+		},
 	},
 	"permission": {
 		"read": {
