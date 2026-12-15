@@ -15,6 +15,7 @@ source $(dirname "$0")/000-init.zsh
   ┃  090-completions           #┃ Init completions system      ┃                ┃
 # ┃  095-wrappy                #┃ Init wrappy wrappers         ┃ disabled       ┃
   ┃  100-aliases               #┃ Aliases                      ┃                ┃
+  ┃  102-priority              #┃ chill and idle               ┃                ┃
   ┃  105-misc                  #┃ Misc                         ┃                ┃
   ┃  110-shortcuts             #┃ Keyboard shortcuts           ┃                ┃
   ┃  140-fzf                   #┃ Load fzf (fuzzy finder)      ┃                ┃
