@@ -88,6 +88,7 @@ When asked for a ticket dashboard or ticket TUI:
 - Groups with a `title` render under that heading, with dimmed ticket ids.
   Sections with no items are hidden.
 - Columns size to their content. Only SUMMARY shrinks when the pane is narrow.
+- PR, STATE, CI, and REVIEW are hidden when no row has a `pr`, and AGENCY when no row has a `task`.
 
 ## Keeping it current
 

@@ -184,6 +184,21 @@ describe("render", () => {
 		expect(header.indexOf("SUMMARY")).toBe(" TICKET  ".length)
 	})
 
+	test("hides PR and AGENCY columns no row uses", () => {
+		const bare = {
+			title: "t",
+			groups: [{ rows: [{ ticket: "X-1", summary: "s", note: "n" }] }],
+		}
+		const header = plain(
+			render(bare, emptyLive(), { cols: 160, rows: 100 }),
+		).find((line) => line.startsWith(" TICKET"))!
+		expect(header).not.toContain("PR")
+		expect(header).not.toContain("AGENCY")
+		expect(header).toContain("AGENT / NOTE")
+		const full = lines.find((line) => line.startsWith(" TICKET"))!
+		expect(full).toContain("REVIEW")
+	})
+
 	test("only the summary column shrinks when narrow", () => {
 		const narrow = plain(render(state, live, { cols: 80, rows: 100 }))
 		const row = narrow.find((line) => line.includes("ABC-1"))!

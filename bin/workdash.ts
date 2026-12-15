@@ -421,19 +421,30 @@ export function render(state: State, live: Live, view: View): string[] {
 	)
 	out.push(paint("─".repeat(Math.max(0, cols - 1)), "grey"))
 
+	// Hide the PR columns when no row has a PR, and AGENCY when no row has a task.
+	const allRows = state.groups.flatMap((group) => group.rows)
+	const hasPr = allRows.some((row) => row.pr)
+	const hasTask = allRows.some((row) => row.task)
+	const keep = HEADERS.map((_, i) =>
+		i >= 2 && i <= 5 ? hasPr : i === 6 ? hasTask : true,
+	)
+	const headers = HEADERS.filter((_, i) => keep[i])
+
 	const tables = state.groups.map((group) => ({
 		title: group.title,
-		rows: group.rows.map((row) => [
-			paint(row.ticket, group.title ? "magenta" : undefined, !group.title),
-			row.summary ?? "",
-			...prCells(row, state, live),
-			agencyCell(row, live),
-			agentCell(row, live),
-		]),
+		rows: group.rows.map((row) =>
+			[
+				paint(row.ticket, group.title ? "magenta" : undefined, !group.title),
+				row.summary ?? "",
+				...prCells(row, state, live),
+				agencyCell(row, live),
+				agentCell(row, live),
+			].filter((_, i) => keep[i]),
+		),
 	}))
 
 	// Each column is exactly as wide as its widest cell; only SUMMARY shrinks.
-	let widths = HEADERS.map((header) => header.length)
+	let widths = headers.map((header) => header.length)
 	for (const cells of tables.flatMap((table) => table.rows))
 		widths = widths.map((width, i) =>
 			Math.max(width, visibleLength(cells[i] ?? "")),
@@ -445,7 +456,7 @@ export function render(state: State, live: Live, view: View): string[] {
 	const line = (cells: string[]) =>
 		` ${cells.map((cell, i) => pad(cell, widths[i]!)).join(" ".repeat(GAP))}`.trimEnd()
 
-	out.push(line(HEADERS.map((header) => paint(header, "grey", true))))
+	out.push(line(headers.map((header) => paint(header, "grey", true))))
 	tables.forEach((table, index) => {
 		if (index > 0 || table.title) out.push("")
 		if (table.title)
