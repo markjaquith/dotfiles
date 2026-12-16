@@ -4,6 +4,10 @@
 	"plugin": ["@plannotator/opencode@latest", "opencode-gpt-live"],
 	"snapshot": false,
 	"mcp": {
+		"doneworthy": {
+			"type": "local",
+			"command": ["/Users/mark/.cargo/bin/doneworthy"],
+		},
 		"playwright": {
 			"type": "local",
 			"command": ["npx", "-y", "@playwright/mcp@latest"],

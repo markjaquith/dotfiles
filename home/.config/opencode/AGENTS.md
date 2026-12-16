@@ -1,3 +1,7 @@
+# GitHub PR screenshots
+
+Upload local screenshots using GitHub’s attachment button. Don’t embed repository `blob` or `raw` URLs, especially in private repos. Verify that the rendered PR displays the images.
+
 # Sideshow
 
 Use Sideshow for live visual explanations, UI sketches, data, and code reviews.
