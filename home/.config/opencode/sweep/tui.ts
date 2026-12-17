@@ -95,12 +95,12 @@ function summary(messages: SessionMessageInfo[]) {
 }
 
 export default {
-	id: "wipe",
+	id: "sweep",
 	setup({ renderer, ui, keymap, data, theme }: Context) {
 		let expand: (() => void) | undefined
 		let sweptScroll: ScrollBoxRenderable | undefined
 
-		function wipe() {
+		function sweep() {
 			const route = ui.router.current()
 			if (route.type !== "session") return
 			const id = route.sessionID
@@ -194,7 +194,7 @@ export default {
 				expand = undefined
 				sweptScroll = undefined
 			}
-			// Scrolling can mount earlier pages after the wipe.
+			// Scrolling can mount earlier pages after the sweep.
 			const cutoff = messages.at(-1)!.id
 			const refresh = async () => {
 				const current = ui.router.current()
@@ -229,13 +229,13 @@ export default {
 					mode: "global",
 					commands: [
 						{
-							id: "wipe.collapse",
+							id: "sweep.collapse",
 							title: "Sweep messages or expand if all are swept",
 							slash: { name: "sweep" },
-							run: wipe,
+							run: sweep,
 						},
 						{
-							id: "wipe.expand",
+							id: "sweep.expand",
 							title: "Expand previous messages",
 							slash: { name: "unsweep" },
 							run: () => expand?.(),

@@ -1,6 +1,12 @@
 {
 	"$schema": "https://opencode.ai/v2/cli.json",
-	"plugins": ["./herdr-opencode", "./jev", "./mcp-relogin", "./mute", "./wipe"],
+	"plugins": [
+		"./herdr-opencode",
+		"./jev",
+		"./mcp-relogin",
+		"./mute",
+		"./sweep"
+	],
 	"theme": {
 		"name": "catppuccin"
 	},
