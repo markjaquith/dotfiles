@@ -4,7 +4,6 @@ import {
 	bold,
 	BoxRenderable,
 	fg,
-	RGBA,
 	ScrollBoxRenderable,
 	t,
 	TextRenderable,
@@ -131,12 +130,6 @@ export default {
 			const accent = fg(theme.text.feedback.info.base)
 			const muted = fg(theme.text.muted)
 			const base = theme.background.raised.base
-			const lift = (channel: number) => channel + (1 - channel) * 0.05
-			const highlight = RGBA.fromValues(
-				lift(base.r),
-				lift(base.g),
-				lift(base.b),
-			)
 			let hovered = false
 			function label(width: number) {
 				const title = `${count} previous message${count === 1 ? "" : "s"}`
@@ -177,7 +170,7 @@ export default {
 				},
 				onMouseOver() {
 					hovered = true
-					this.backgroundColor = highlight
+					this.backgroundColor = theme.decrease(base)
 					text.content = label(this.width)
 				},
 				onMouseOut() {
