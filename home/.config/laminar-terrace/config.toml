@@ -1,0 +1,14 @@
+# Copy to ~/.config/laminar-terrace/config.toml
+
+# How long a pedal must be down before it counts as a hold, when a pedal has
+# both `press` and `hold`. Can be overridden per pedal.
+hold_threshold_ms = 250
+
+[pedal.center]
+hold = "shift+alt+d"   # push-to-talk dictation
+
+# [pedal.left]
+# press = "cmd+shift+4"
+
+[pedal.right]
+hold = "shift+alt+s"   # held for as long as the pedal is down
