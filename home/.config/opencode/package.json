@@ -3,5 +3,8 @@
   "dependencies": {
     "@opencode/client": "2.0.27",
     "@opencode/plugin": "2.0.27"
+  },
+  "devDependencies": {
+    "@opentui/core": "0.9.13"
   }
 }
