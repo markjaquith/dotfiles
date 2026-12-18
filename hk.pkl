@@ -28,6 +28,11 @@ local linters = new Mapping<String, Step> {
 	["opencode-tests"] {
 		check = quietOnSuccess("bunx tsc --noEmit -p home/.config/opencode/tsconfig.json && bun test ./home/.config/opencode/plugins/__tests__/*.test.ts test/herdr-opencode.test.ts test/opencode2-plugins.test.ts")
 	}
+
+	["opencode-rex-tests"] {
+		glob = List("home/.config/opencode/opencode-rex/*", "home/.config/opencode/cli.json")
+		check = quietOnSuccess("node --test home/.config/opencode/opencode-rex/*.test.mjs")
+	}
 }
 
 // Slow zsh test suites run on push and full checks, not on every commit.

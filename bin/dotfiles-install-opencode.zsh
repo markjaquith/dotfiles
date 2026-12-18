@@ -4,6 +4,16 @@ set -e
 set -o pipefail
 
 config_dir="${0:A:h:h}/home/.config/opencode"
+# Stow deploys the vendored TUI plugin alongside cli.json, outside node_modules.
+if [[ "$HOME/.config/opencode/cli.json" -ef "$config_dir/cli.json" ]]; then
+	for file in package.json opencode-rex.mjs rex-resume.mjs session-return.mjs rex-status.mjs; do
+		if [[ ! -f "$HOME/.config/opencode/opencode-rex/$file" ]]; then
+			print -u2 "Missing opencode-rex/$file. Run dotfiles to sync the vendored OpenCode plugin before dotfiles-install."
+			exit 1
+		fi
+	done
+fi
+
 if [[ -e "$config_dir/plugins/herdr-agent-state.js" ]]; then
 	version=$(sed -n 's|^// HERDR_INTEGRATION_VERSION=||p' "$config_dir/plugins/herdr-agent-state.js")
 	if [[ "$version" != <-> || "$version" -lt 12 ]]; then

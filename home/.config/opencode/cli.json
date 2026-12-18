@@ -5,8 +5,20 @@
 		"./jev",
 		"./mcp-relogin",
 		"./mute",
+		{
+			"package": "./opencode-rex",
+			"options": {
+				"resume": true,
+				"return": true,
+				"status": false,
+				"title": false
+			}
+		},
 		"opencode-sweep"
 	],
+	"experimental": {
+		"terminal-results": true
+	},
 	"theme": {
 		"name": "catppuccin"
 	},

@@ -99,3 +99,33 @@ machine-specific `agentodon.lua` loader and init backups are Git-ignored.
 - Option-J/K navigate agents.
 - `agentodon start|stop|show|hide|toggle|inspect|shutdown` manages the service.
 - `agentodon setup` safely installs/refreshes Rex integration.
+
+## OpenCode recovery
+
+`dotfiles` links the vendored [opencode-rex](https://github.com/apoorvdarshan/opencode-rex/tree/abc3a48b564ec94c72432c822f1c6306ff1281a1)
+package next to `~/.config/opencode/cli.json`. The plugin needs no separate
+download or background service. The upstream README describes its defaults;
+our configuration enables only these features:
+
+- `resume`: report `opencode --session <id>` to Rex via OSC 7577. Each pane
+  restores its visible root conversation. Our local change in `rex-resume.mjs`
+  preserves a child session launched explicitly with `--session` or `-s` while
+  that child is on screen. Home clears the record. Use this
+  with the local shared service; a custom `--server` or `--standalone` target
+  is not preserved. Disable this option when OpenCode reports sessions itself.
+- `return`: recover the current conversation if an OpenCode service reconnect
+  drops the TUI onto Home. Typing or clicking cancels recovery.
+
+OpenCode's `experimental.terminal-results` supplies completion and error
+badges. Leave the plugin's `status` and `title` off so `/mute` and Agentodon's
+`OC | ` title handling keep working as configured. Pi supports OSC 7577 natively.
+
+From another pane in the same Rex workspace, use `rex block ls --json` and
+`rex block call -b <block-id> program_resume_records`. Look for `chosen: true`,
+`trusted: true` and the expected session ID. This checks registration without
+restarting Rex.
+
+To update, review the new revision, refresh `home/.config/opencode/opencode-rex/`
+from its top-level files (including the license and tests), preserve the local
+change and its tests in `rex-resume{,.test}.mjs`, update the pinned link above,
+and run `node --test home/.config/opencode/opencode-rex/*.test.mjs`.

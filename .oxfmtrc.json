@@ -3,6 +3,7 @@
 	"tabWidth": 2,
 	"semi": false,
 	"printWidth": 80,
+	"ignorePatterns": ["home/.config/opencode/opencode-rex/**"],
 	"overrides": [
 		{
 			"files": ["package.json"],
