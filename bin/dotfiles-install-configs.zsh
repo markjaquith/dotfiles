@@ -83,3 +83,28 @@ fi
 # Git aliases
 git config --global alias.fixup 'commit --all --amend --no-edit --no-verify'
 git config --global alias.recent '!git reflog | grep "checkout: moving" | awk "!seen[\$NF]++ {print \$NF}"'
+
+# SolidCraft: merge only the requested preferences, and only when installed.
+apply_solidcraft_settings() {
+    emulate -L zsh
+    local app
+    for app in /Applications/SolidCraft.app "$HOME/Applications/SolidCraft.app" \
+        ${(f)"$(mdfind "kMDItemCFBundleIdentifier == 'io.tangencylabs.solidcraft'" 2>/dev/null)"}; do
+        [[ -x "$app/Contents/MacOS/SolidCraft" ]] || continue
+        [[ -f "$HOME/Library/Application Support/SolidCraft/app.ron" ]] || return 0
+        if [[ "$(osascript -e 'application id "io.tangencylabs.solidcraft" is running' 2>/dev/null)" != false ]]; then
+            print -u2 -- "solidcraft-settings: quit SolidCraft and rerun the installer"
+        elif ! command -v python3 >/dev/null 2>&1; then
+            print -u2 -- "solidcraft-settings: python3 is required"
+        else
+            python3 "${${(%):-%x}:A:h}/solidcraft-settings.py" \
+                "$HOME/Library/Application Support/SolidCraft/app.ron" || \
+                print -u2 -- "solidcraft-settings: preferences were not applied"
+        fi
+        return 0
+    done
+}
+
+if [[ "$(uname -s)" == Darwin ]]; then
+    apply_solidcraft_settings
+fi
