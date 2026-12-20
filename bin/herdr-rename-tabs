@@ -124,14 +124,26 @@ refresh_tab_labels() {
 	local context_path context_json context_indicators context_pr_status
 	local context_jira_ticket cached_context new_label
 	local -A context_cache context_checked
-	while IFS= read -r -d $'\0' tab_id \
-		&& IFS= read -r -d $'\0' label \
-		&& IFS= read -r -d $'\0' cwd_count; do
+	local raw field_index=1 field_count
+	local -a fields
+	# zsh read -d adjusts the controlling tty and can suspend background hooks.
+	raw=$(cat) || return $?
+	[[ -z $raw ]] && return 0
+	[[ $raw == *$'\0' ]] || return 1
+	fields=("${(@0)raw}")
+	field_count=$((${#fields} - 1))
+	while (( field_index + 2 <= field_count )); do
+		tab_id=${fields[field_index]}
+		label=${fields[field_index+1]}
+		cwd_count=${fields[field_index+2]}
+		(( field_index += 3 ))
 		pr_status=''
 		jira_ticket=''
 
 		for (( cwd_index = 0; cwd_index < cwd_count; ++cwd_index )); do
-			IFS= read -r -d $'\0' cwd || return 1
+			(( field_index <= field_count )) || return 1
+			cwd=${fields[field_index]}
+			(( field_index++ ))
 			[[ -n $cwd && ! ( -n $pr_status && -n $jira_ticket ) ]] || continue
 
 			agency_context_path "$cwd" || continue

@@ -158,4 +158,25 @@ if format_tab_label "Work" unexpected "" >/dev/null 2>&1; then
 fi
 (( ++test_count ))
 
+# Preserve empty fields and embedded newlines in NUL-delimited records.
+typeset -a seen=()
+capture_rename() { seen+=("$1" "$2"); }
+format_tab_label() { REPLY="new:$1"; }
+records_file=$(mktemp)
+trap 'rm -f "$records_file"' EXIT
+printf '%s\0' one $'line\n' 0 two '' 0 > "$records_file"
+refresh_tab_labels capture_rename < "$records_file" >/dev/null
+if [[ ${#seen} != 4 || ${seen[1]} != one || ${seen[2]} != $'new:line\n' || ${seen[3]} != two || ${seen[4]} != new: ]]; then
+    print -u2 -- 'FAIL: NUL record fields were not preserved'
+    exit 1
+fi
+(( ++test_count ))
+printf '%s\0' id label 1 > "$records_file"
+if refresh_tab_labels capture_rename < "$records_file" >/dev/null; then
+    print -u2 -- 'FAIL: truncated cwd record was accepted'
+    exit 1
+fi
+(( ++test_count ))
+
+
 print -r -- "$test_count herdr rename tab tests passed"
