@@ -92,8 +92,8 @@ third=$(rex split -s "$REX_SESSION" -b "$second" --split=below --ratio 50 \
   -- python3 "$script" /abs/reset.png 'img: Reset mock' | jq -er '.block_ids[0]')
 ```
 
-The image is fitted when the pane opens. If panes resize later, redraw them by
-closing and reopening the set.
+The script automatically refits the image when Rex resizes the pane, including
+when you add more splits to the column.
 
 ## Clean up
 

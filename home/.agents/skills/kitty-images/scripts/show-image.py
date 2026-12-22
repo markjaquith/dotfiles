@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import termios
+import threading
 
 
 def png_bytes(path):
@@ -42,23 +43,21 @@ def window_size():
 
 
 def fit_cells(img_w, img_h, rows, cols, xpix, ypix):
-	if not (xpix and ypix):
-		return cols, None
-	cell_w, cell_h = xpix / cols, ypix / rows
-	# Leave the last row for the caption.
-	rows = max(rows - 1, 1)
-	scale = min(cols * cell_w / img_w, rows * cell_h / img_h)
-	return max(int(img_w * scale / cell_w), 1), max(int(img_h * scale / cell_h), 1)
+	# Constrain only the limiting axis. Kitty preserves the aspect ratio
+	# without rounding the other dimension to a whole number of cells.
+	if xpix and ypix and xpix * img_h * rows > ypix * (rows - 1) * img_w:
+		return f"r={max(rows - 1, 1)}"
+	return f"c={max(cols, 1)}"
 
 
-def draw(data, cols, rows):
-	payload = base64.standard_b64encode(data)
-	size = f"c={cols}" + (f",r={rows}" if rows else "")
+def draw(payload, size):
 	out = sys.stdout.buffer
-	chunks = [payload[i : i + 4096] for i in range(0, len(payload), 4096)]
-	for index, chunk in enumerate(chunks):
-		more = 1 if index < len(chunks) - 1 else 0
-		control = f"a=T,f=100,q=2,{size},m={more}" if index == 0 else f"m={more}"
+	# Remove the previous image and keep the cursor at the origin.
+	out.write(b"\x1b_Ga=d,d=I,i=1,q=2;\x1b\\\x1b[2J\x1b[H")
+	for offset in range(0, len(payload), 4096):
+		chunk = payload[offset : offset + 4096]
+		more = int(offset + len(chunk) < len(payload))
+		control = f"a=T,i=1,C=1,f=100,q=2,{size},m={more}" if offset == 0 else f"m={more}"
 		out.write(b"\x1b_G" + control.encode() + b";" + chunk + b"\x1b\\")
 	out.flush()
 
@@ -70,14 +69,19 @@ def main():
 	caption = sys.argv[2] if len(sys.argv) > 2 else os.path.basename(path)
 	data = png_bytes(path)
 	img_w, img_h = png_size(data)
-	cols, rows = fit_cells(img_w, img_h, *window_size())
-	sys.stdout.write("\x1b[2J\x1b[H")
-	sys.stdout.flush()
-	draw(data, cols, rows)
-	sys.stdout.write(f"\r\n{caption}")
-	sys.stdout.flush()
+	payload = base64.standard_b64encode(data)
+	# Rex can start a split at 80x24 before the client reports its real size.
+	resized = threading.Event()
+	signal.signal(signal.SIGWINCH, lambda *_: resized.set())
 	try:
-		signal.pause()
+		while True:
+			resized.clear()
+			rows, cols, xpix, ypix = window_size()
+			draw(payload, fit_cells(img_w, img_h, rows, cols, xpix, ypix))
+			if rows > 1:
+				sys.stdout.write(f"\x1b[{rows};1H{caption[:cols]}")
+				sys.stdout.flush()
+			resized.wait()
 	except KeyboardInterrupt:
 		pass
 
