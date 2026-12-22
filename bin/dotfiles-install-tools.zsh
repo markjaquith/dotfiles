@@ -95,6 +95,13 @@ if command -v cargo &>/dev/null && cargo --version &>/dev/null; then
 
 	# worktrunk
 	cargo install --locked worktrunk
+
+	# Laminar Terrace is macOS-only. Enable the pedal agent separately
+	# with `laminar-terrace install` on machines that use it.
+	if [[ "$OSTYPE" == darwin* ]] && ! command -v laminar-terrace &>/dev/null; then
+		cargo install --locked --git https://github.com/markjaquith/laminar-terrace.git \
+			--rev e721dfca81cbd2b5e28263c70307ab2a6b8f1ee0 || return $?
+	fi
 else
 	print -u2 "Rust installation failed: cargo is unavailable"
 	return 1
