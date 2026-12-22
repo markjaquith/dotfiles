@@ -17,16 +17,17 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
-      - run: brew install fd fzf gum jj jq stow worktrunk markjaquith/tap/cowtree
+      - run: brew install fd fzf gum jj jq lua stow worktrunk markjaquith/tap/cowtree
       - run: bun install
       - run: npm ci --ignore-scripts --prefix home/.config/opencode
       - run: PATH="$PWD/node_modules/.bin:$PATH" hk run check --all
       - name: Upload check failure log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hk-output
-          path: ~/.local/state/hk/output.log
+          path: .git/hk/output.log
+          include-hidden-files: true
           if-no-files-found: ignore
       # test/wt-*.test.zsh run inside `hk run check --all` via the wt-tests step.
       - name: Zsh integration tests
