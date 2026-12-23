@@ -4,6 +4,12 @@
 # OpenCode
 zsh "${0:A:h}/dotfiles-install-opencode.zsh" || exit $?
 
+# Pin the installer, which verifies the latest Blood release before extraction.
+if [[ ! -x "$HOME/.blood/bin/blood" ]]; then
+	blood_installer=$(curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/4cbc71107d294cf37efdfdc9732e601125c42008/tools/install/install.sh) || exit $?
+	sh -s -- --root "$HOME/.blood" <<< "$blood_installer" || exit $?
+fi
+
 # fx
 if ! command -v fx &>/dev/null; then
 	curl -fsSL https://fx.sh/setup.sh | bash
