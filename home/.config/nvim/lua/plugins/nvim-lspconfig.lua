@@ -95,6 +95,12 @@ return {
 
       astro = {},
 
+      blood = {
+        cmd = { 'blood', 'lsp' },
+        filetypes = { 'blood' },
+        root_markers = { 'workspace.blood', 'package.blood' },
+      },
+
       gopls = {},
 
       phpactor = {},

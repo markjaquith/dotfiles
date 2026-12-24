@@ -1,12 +1,27 @@
 -- PLUGIN: Treesitter is a plugin that highlights, edits, and navigates code.
+local languages = { 'bash', 'blood', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+
 return {
   'nvim-treesitter/nvim-treesitter',
   branch = 'main',
   build = function()
-    require('nvim-treesitter').update({ 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }):wait(300000)
+    require('nvim-treesitter').update(languages):wait(300000)
   end,
   opts = {},
   init = function()
+    vim.filetype.add({ extension = { blood = 'blood' } })
+    vim.api.nvim_create_autocmd('User', {
+      pattern = 'TSUpdate',
+      callback = function()
+        require('nvim-treesitter.parsers').blood = {
+          install_info = {
+            url = 'https://github.com/anomalyco/tree-sitter-blood',
+            queries = 'queries',
+          },
+        }
+      end,
+    })
+
     vim.api.nvim_create_autocmd('FileType', {
       callback = function(args)
         local filetype = vim.bo[args.buf].filetype
@@ -29,7 +44,6 @@ return {
     })
   end,
   config = function(_, opts)
-    local languages = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
     local treesitter = require('nvim-treesitter')
 
     treesitter.setup(opts)
