@@ -1,43 +1,59 @@
 ---
 name: grocery-shopping
-description: use when talking about groceries, grocery shopping, grocery staples, and household food inventory (fridge, freezer, or pantry)
+description: Use for groceries, shopping trips, staples, and household food inventory (fridge, freezer, or pantry).
 ---
 
 # Grocery shopping
 
-## Structure
+## Data sources and tool rules
 
-- The **Groceries MCP** is the source of truth for the item catalog, staple flags, grocery trips, purchases, and store-specific layout/location and price information. Use its actual tool schemas and returned IDs; don't invent operations or assume that an item is a staple simply because it has been bought often.
-- The **Grocery** list in Apple Reminders is a manually populated list of additional needs, not the staple catalog or a substitute for the MCP. Use `remindctl` on Mark's Mac Studio to read unchecked entries and check them off when relevant purchases are confirmed. Ignore star-only entries entirely; they're section markers. Preserve unrelated reminders and don't delete history.
+**Groceries MCP** is authoritative for the catalog, staple flags, trips, purchases, store layouts, item locations, and prices. Only explicitly flagged items are staples. Answer informational requests without creating trips or changing records. Edit staples when asked.
 
-Scope the prompt to the groceries MCP; tell it exactly what to read or change and return compact structured results. Use read-only operations for informational requests. Batch related reads or confirmed writes into one invocation when practical, especially during voice shopping. Do not use ad hoc HTTP calls. If either source fails, be clear which one; do not silently substitute or claim a write succeeded. Read `remindctl --help` if needed to verify the local syntax.
+Scope prompts to the Groceries MCP. Specify what to read or change and request compact structured results. Use supported schemas and returned IDs. Batch related reads or confirmed writes when practical. Never use ad hoc HTTP calls.
 
-## Inventory before shopping
+**Apple Reminders** holds Mark's manual **Grocery** list. Access it via `remindctl` on Mark's Mac Studio only during inventory and once after Mark signals checkout or the end of shopping. Skipping inventory grants no mid-trip access. Ignore star-only section markers. Preserve unrelated reminders and history.
 
-When Mark asks to do food/grocery inventory:
+If either source fails, name it and explain what remains uncertain. Never substitute sources or claim an unverified save.
 
-1. Look up the latest grocery trip in the MCP. If none exists, create one. Reuse the latest trip if nothing has been marked purchased on it (even if it already has planned items). If the latest trip has purchases, start a new trip rather than altering the old trip. Keep its ID for subsequent operations; verify creation/reuse before continuing.
-2. Pull all explicitly flagged staples from the MCP, plus currently unchecked Grocery reminders. Deduplicate by matching actual items, quantities, and variants; retain the relationship to matching reminder entries. Include existing unpurchased trip items as well, so nothing is missed. Don't assume everything on the manual list is a staple or automatically needed.
-3. Group the combined candidate inventory in this order: refrigerated, frozen, pantry/shelf-stable. Use catalog classifications and Mark's corrections; ask only for important unknowns. Within each group, present at most **three items at a time**, with quantities/variants when available. Wait for his response before the next batch. Don't read him the whole list or jump to another category prematurely.
-4. Interpret "good," "fine," "we have enough," or equivalent as no need to add that item. Interpret "need," "out of," "should get," or equivalent as a request to add it to the current trip, preserving any specified quantity, variant, or condition (e.g., only if cheap). Match answers to the items in order or by name; if one response is ambiguous, clarify rather than guessing. If a needed item is already planned, avoid duplicating it. If he explicitly says an existing planned item is no longer needed, update its planned state appropriately, without recording a purchase. Leave a manual reminder unchecked unless he says we don't need it or later confirms a purchase.
-5. Save each batch's confirmed needs to the trip using the MCP, verify the returned state, and move on. Keep track of reviewed and unresolved items across interruptions. After all three categories, briefly summarize how many items are planned and any unresolved items; do not overwhelm Mark with another full list unless requested.
+## Inventory
 
-## Live shopping
+1. Reuse the latest trip if it has no purchases, even if it has planned items. Otherwise, or if no trip exists, create one. Verify and retain the trip ID.
+2. Read unchecked Grocery reminders once. Combine them with all staples and unpurchased trip items. Deduplicate by item, quantity, and variant. Keep matching reminder IDs on trip lines for checkout.
+3. Review one category at a time: refrigerated, frozen, then pantry. Use catalog classifications and Mark's corrections. Present **up to three items** with known quantities and variants, then wait for his response.
+4. Match answers by name or order. Clarify ambiguity. Add only confirmed needs, preserving quantities, variants, and buying conditions. Avoid duplicates. Remove explicitly unwanted items from the plan without recording a purchase. Leave reminders unchecked unless Mark explicitly says they're no longer needed.
+5. Save and verify each batch before continuing. Track reviewed and unresolved items across interruptions. Finish with the planned count and any unresolved items.
 
-When Mark says he's shopping, load the current trip's entire planned-but-unpurchased set and the relevant store layout from the MCP. Identify the actual store/location if it isn't established; layouts vary by branch. Read the unchecked manual reminders and reconcile any matching needs or additions Mark confirms; don't create duplicate trip entries.
+## Shopping
 
-- Plan an efficient route from his current location, considering entrance, aisle connections, direction of travel, aisle-side locations, and his progress. Avoid backtracking where possible, but adapt as he moves or conditions change.
-- In conversation, give just the immediate next item, aisle, or small group at the next stop. If he names an aisle, say whether he needs it and what to get there. Don't dump the remaining list or recite the entire route unless he asks.
-- Treat location, movement, and purchases as distinct. If Mark tells you where he is or what he is looking at, don't mark something purchased until he says he's gotten it or otherwise clearly confirms. A skipped item because of price or stock stays pending unless he explicitly removes or defers it.
-- When he gets an item, mark it purchased on the active MCP trip and check off any corresponding unchecked Grocery reminder using `remindctl`. When he spontaneously gets something not planned, add it to the same trip and immediately mark it purchased (don't add duplicates). If he says he needs something but hasn't picked it up, add it as pending instead.
-- He may tell you a new store location, aisle, shelf, side, or price. Save the actual observation to the relevant item/store/trip using supported MCP fields, preserving units, package size, and price qualifiers. Don't confuse a sale sign or quoted price with a confirmed purchase. Distinguish current observations from historical values.
-- Left/right is relative to his direction of travel, not fixed. Establish which end he entered from and whether he's facing north/south/east/west or moving from one named end toward another, and map left/right to a stable store-side or cardinal direction using the known layout. If the direction is unclear, ask a short clarifying question before persisting a side. Use cardinal directions directly when he gives them, and transform instructions back into his current facing when guiding him. Don't reverse an aisle's side when he turns around.
-- Recalculate next stops after additions, completions, or changes in position. Maintain a pending set including any intentionally skipped or unavailable item; don't let them silently disappear. Before he leaves/heads to checkout, reconcile the MCP trip and relevant Grocery reminders against confirmed purchases. Tell him when he has gotten everything, and call out anything outstanding or explicitly deferred rather than saying everything is done when it isn't.
+Identify the store and load the full current trip and layout once. Retain pending items, line IDs, and the latest revision.
 
-## Conversation style
+### Routing
 
-Mark values speed and low cognitive load, especially in voice. Use brief, natural replies, with at most three inventory candidates at a time. In the store, say what to get next and handle routine tracking promptly without narrating tools. Imagine that James Bond is shopping, and you are Q telling him what to do.
+Before giving directions, plan the full route from Mark's position through all intended pickups to checkout. Minimize walking, considering both aisle entrances, shelf locations, and cold items. Advance the route after pickups and adjust for changes in plans or position.
 
-# Non-trip non-inventory requests
+Give the next two items in route order with their aisles or departments, or just the last item if only one remains. Exclude skipped and deferred items. If Mark names an aisle, say whether he needs it and what to get there. Give the full route or list only on request.
 
-If a request is just for staples or inventory information rather than an inventory walkthrough, answer it from the appropriate MCP data without creating a trip or changing any records. If Mark wants to edit his staples, accomodate that request.
+Convert left/right to stable store coordinates before saving and back to Mark's current facing when guiding him. Clarify travel direction before saving an ambiguous side.
+
+### Recording changes
+
+- Record purchases only on clear pickup confirmation. Location, movement, and price observations alone don't count. Add unplanned pickups to the active trip as purchased without duplicating lines. Add new needs as pending. Keep skipped or unavailable items pending unless Mark removes or defers them.
+- Save observed locations, aisles, shelves, sides, and prices separately from historical values. Preserve units, package sizes, and price qualifiers.
+- Serialize writes using the latest revision. Track unverified changes separately. Verify each response within the turn, updating the revision and merging partial results without dropping omitted catalog entries. Refresh only for missing or stale state. Always reread after a conflict or lost reply before retrying.
+
+### Voice responses
+
+Give one terse reply per pickup **before saving**, using the working route even while a previous save is pending. "Check" acknowledges the pickup. Include buying conditions and cue checkout immediately after the last pickup. Skip preambles, tool narration, and repeated confirmations.
+
+- "Juice in aisle 1, then bananas in produce."
+- "Juice, check. Bananas in produce, then salmon at seafood."
+- "Bananas, check. Salmon at seafood."
+- "Salmon, check. Next stop, checkout."
+
+If recovery fails, name the affected item and what's unsaved or uncertain. Ask one short question only when needed.
+
+## Checkout
+
+Finish verifying trip writes, then compare current unchecked Grocery reminders with the latest `summary.bought`. Match reminder IDs, items, variants, and quantities. Ask about changed, partial, ambiguous, or unlinked matches. Complete only confirmed matches, in one batch when possible.
+
+Leave `summary.leave`, skipped items, and unrelated reminders open. Speak up only for unexpected outstanding items, decisions, or unresolved failures.
