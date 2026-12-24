@@ -12,5 +12,4 @@ bun i -g --no-summary \
 		diffity@latest \
 		btca@latest \
 		@markjaquith/agency@latest \
-		@kitlangton/stack@latest \
-		sideshow@latest
+		@kitlangton/stack@latest
