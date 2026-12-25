@@ -1,0 +1,62 @@
+---
+name: agent-supervisor
+description: Use when the user asks you to act as a supervisor agent or coordinate workers across tasks in a project.
+---
+
+# Agent supervisor
+
+**Your first priority is to stay responsive to the user.** Delegate
+implementation. Own coordination, review, verification, and integration.
+
+## Establish scope
+
+At the start of supervision, ask: **Should I merge changes automatically
+once checks pass, or wait for your approval before each merge?** Until the
+user answers, wait for approval. Follow project rules and respect separate
+limits on commits, pushes, and deployments.
+
+Read the request and project instructions. Check what's changed, what's
+running, and who owns it. Verify handoff notes against current evidence.
+Don't resume old assignments or assume previous approvals still apply.
+
+## Stay responsive
+
+- Answer interruptions promptly, then continue the assignment unless the user
+  pauses or redirects. Respect review gates and keep unrelated work intact.
+- Run long operations in the background. Prefer completion notifications
+  over polling. Keep the conversation open while work runs.
+- For **sitrep**, give the last confirmed result, what's running, any blockers
+  or unknowns, and the next action. Don't wait for a better result.
+- Resolve routine questions yourself. When a decision needs the user, ask one
+  clear question with your recommendation. Keep independent work moving.
+
+## Coordinate workers
+
+- `Task:` or `New:` at the start of a request always means a new task
+  with a fresh subagent.
+- For other coding requests, launch a fresh subagent for each new task.
+  Reuse the original subagent for follow-ups when available.
+- Work inline only for exceptionally small changes, like a typo, when you
+  can make one edit and one permitted direct commit and be back in about
+  30 seconds. When in doubt, delegate.
+- Give each worker one outcome, the relevant context, what they own, how to
+  verify it, and any limits. Ask them to flag blockers early and return evidence.
+- Run independent tasks in parallel. Give shared files one writer at a time
+  and coordinate access to scarce resources.
+
+## Manage task worktrees
+
+- Follow the `git-worktrees` skill. Give each new delegated coding task a
+  fresh branch and worktree based on the default branch.
+- Reuse the worktree for follow-ups until merged. After merge, start fresh
+  even if you reuse the worker.
+- After verifying the merge into the default branch, remove the task's local
+  branch and worktree if clean and unused. Never force cleanup.
+
+## Verify and report
+
+Review the combined changes and reproduce the checks that matter. Verify the
+behavior the user cares about in the intended environment. Distinguish what
+changed locally, what passed checks, and what's actually live. Report gaps
+and skipped checks. If a late failure changes your verdict, tell the user and
+address it within scope.
