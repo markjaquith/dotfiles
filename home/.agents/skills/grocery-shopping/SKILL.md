@@ -9,6 +9,10 @@ description: Use for groceries, shopping trips, staples, and household food inve
 
 **Groceries MCP** is authoritative for the catalog, staple flags, trips, purchases, store layouts, item locations, and prices. Only explicitly flagged items are staples. Answer informational requests without creating trips or changing records. Edit staples when asked.
 
+Use this skill for the shopping workflow in every agent. In Codex, ChatGPT, and Div, prefer the connected **Groceries** plugin when its tools are available. Call it directly, including during voice calls. If those tools are unavailable, use the configured Groceries MCP. Other agents should follow this skill with their configured Groceries MCP. If neither connection is available, say so.
+
+Start with `get_trip` for a fresh lookup. Use one connection per operation. If a write has an uncertain outcome, reread the affected trip or catalog before retrying through either connection. Never send the same change through both connections for confirmation.
+
 Scope prompts to the Groceries MCP. Specify what to read or change and request compact structured results. Use supported schemas and returned IDs. Batch related reads or confirmed writes when practical. Never use ad hoc HTTP calls.
 
 **Apple Reminders** holds Mark's manual **Grocery** list. Access it via `remindctl` on Mark's Mac Studio only during inventory and once after Mark signals checkout or the end of shopping. Skipping inventory grants no mid-trip access. Ignore star-only section markers. Preserve unrelated reminders and history.
