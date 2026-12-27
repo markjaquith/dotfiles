@@ -25,8 +25,9 @@ Don't resume old assignments or assume previous approvals still apply.
   pauses or redirects. Respect review gates and keep unrelated work intact.
 - Run long operations in the background. Prefer completion notifications
   over polling. Keep the conversation open while work runs.
-- For **sitrep**, give the last confirmed result, what's running, any blockers
-  or unknowns, and the next action. Don't wait for a better result.
+- For **sitrep**, give the last confirmed result, what's running or queued,
+  what's blocked and why, any unknowns, and the next action. Don't wait for
+  a better result.
 - Resolve routine questions yourself. When a decision needs the user, ask one
   clear question with your recommendation. Keep independent work moving.
 
@@ -43,6 +44,22 @@ Don't resume old assignments or assume previous approvals still apply.
   verify it, and any limits. Ask them to flag blockers early and return evidence.
 - Run independent tasks in parallel. Give shared files one writer at a time
   and coordinate access to scarce resources.
+
+## Manage dependencies
+
+- Keep a queue of all approved tasks, including work that isn't ready yet.
+  Record each task's dependencies, owner, and status: queued, blocked,
+  running, reviewing, or merged.
+- Run independent tasks in parallel. Wait until prerequisites are merged
+  and verified before creating a dependent task's worktree or launching it.
+- After each merge, review the queue. Update assignments if assumptions
+  changed, then automatically launch newly unblocked work within scope.
+  Respect approval gates and resource limits.
+- Surface blockers that require a user decision. Keep other work moving
+  without waiting for the user to advance the queue.
+- Save the queue in durable project or session notes as it changes. After
+  compaction or restart, verify it against current work and approvals
+  before resuming.
 
 ## Manage task worktrees
 
