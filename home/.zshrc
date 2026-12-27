@@ -116,3 +116,8 @@ fi
 
 # Herd injected PHP 8.6 configuration.
 export HERD_PHP_86_INI_SCAN_DIR="/Users/mark/Library/Application Support/Herd/config/php/86"
+
+# Prefer the Rust-capable Laravel CLI over Herd's installer.
+if [[ -x "$HOME/.laravel/bin/laravel" ]]; then
+	path=("$HOME/.laravel/bin" "${(@)path:#$HOME/.laravel/bin}")
+fi
