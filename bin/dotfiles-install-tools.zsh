@@ -10,6 +10,12 @@ if [[ ! -x "$HOME/.blood/bin/blood" ]]; then
 	sh -s -- --root "$HOME/.blood" <<< "$blood_installer" || exit $?
 fi
 
+# Install Laravel CLI separately from Herd. The shell handles PATH ordering.
+if [[ ! -x "$HOME/.laravel/bin/laravel" ]]; then
+	laravel_installer=$(curl -fsSL https://laravel.com/install.sh) || exit $?
+	LARAVEL_CLI_NO_MODIFY_PATH=1 sh -s <<< "$laravel_installer" || exit $?
+fi
+
 # fx
 if ! command -v fx &>/dev/null; then
 	curl -fsSL https://fx.sh/setup.sh | bash
