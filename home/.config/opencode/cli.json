@@ -35,6 +35,7 @@
 		"enabled": false
 	},
 	"keybinds": {
+		"model.cycle_favorite": "ctrl+]",
 		"session.background": "<leader>b",
 		"session.sidebar.toggle": "none"
 	}
