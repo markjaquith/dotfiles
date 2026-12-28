@@ -45,6 +45,27 @@ Don't resume old assignments or assume previous approvals still apply.
 - Run independent tasks in parallel. Give shared files one writer at a time
   and coordinate access to scarce resources.
 
+## Show workers in Rex
+
+- When supervising in Rex, load the `rex` skill and immediately open each new
+  subagent's existing OpenCode session in its own background tab. Keep the
+  user's focus. Save the window ID with the worker and reuse it for follow-ups.
+- Use the visible label `  {icon} {subagent name}`: two spaces, a fun Nerd Font
+  icon suited to the task, one space, then the worker's short name. Rex trims
+  leading whitespace, so prefix the spaces with a zero-width space (U+200B).
+  Example in zsh, using the session ID returned by the subagent tool:
+
+  ```zsh
+  rex window new $'\u200b   CLI' --focus=false -c "$PWD" --json -- opencode --session "$session_id"
+  ```
+
+- Verify the label and focus with `rex window ls --json`. If Rex is unavailable,
+  report that and keep supervising through OpenCode.
+- Keep the tab open while the worker is blocked or awaiting review. Once
+  you've reviewed the result and need no further follow-ups, verify the saved
+  window ID still belongs to the worker and contains no unrelated panes, then
+  close the tab with `rex window close "$window_id"`.
+
 ## Communicate in OpenCode
 
 - Use the native subagent tool for assignments and follow-ups. Tell workers
