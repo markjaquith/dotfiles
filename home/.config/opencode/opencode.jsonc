@@ -21,6 +21,12 @@
 			"enabled": true,
 			"type": "local",
 		},
+		"servers": {
+			"laravel-cloud": {
+				"type": "remote",
+				"url": "https://cloud.laravel.com/mcp",
+			},
+		},
 	},
 	"permission": {
 		"read": {
