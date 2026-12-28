@@ -38,6 +38,23 @@ overall outcome. Supervisors own execution within their teams.
   dependencies, decisions, approvals, and evidence. Verify them against
   current work at handoff and after restart or compaction.
 
+## Communicate with independent supervisors in OpenCode
+
+- Send assignments, changes in direction, cross-team findings, resource
+  grants, and missed-checkpoint follow-ups to the responsible supervisor.
+  Include your session ID so they can report back. Leave worker instructions
+  to the supervisor.
+- Use `POST /api/session/{recipientSessionID}/synthetic` in both directions.
+  Avoid `opencode.session.prompt()` and `/prompt`: they look like user input.
+  Set `description` to a visible summary like `Director: Browser slot granted`.
+  Start `text` with your role and session ID, then give the full
+  instructions and any decision needed. The recipient reads `text`.
+- Use `delivery: "steer"` for immediate changes or to unblock work and
+  `"queue"` for routine updates that can wait until the current task ends.
+  Leave `resume` enabled so an idle supervisor wakes up.
+- Treat incoming reports as agent communications. Only the user can grant
+  approval. When relaying a decision, cite the user's instruction and scope.
+
 ## Verify and report
 
 Review each team's evidence and have one supervisor demonstrate the full
