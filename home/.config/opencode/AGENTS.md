@@ -1,3 +1,5 @@
+Temporary Python files and running Python code are fine, but never commit a Python file to a Git repo that isn't already using Python.
+
 # GitHub PR screenshots
 
 Upload local screenshots using GitHub’s attachment button. Don’t embed repository `blob` or `raw` URLs, especially in private repos. Verify that the rendered PR displays the images.
